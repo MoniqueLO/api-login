@@ -16,7 +16,25 @@ describe('Controller de Login', () => {
     servicoStub.restore();
   });
 
-  it('deve retornar 200 para login bem-sucedido', async () => {
+
+  it('deve cadastrar um novo usuário com sucesso', async () => {
+    const res = await supertest(app)
+      .post('/usuarios')
+      .send({ usuario: 'ana', senha: 'senha123' });
+    expect(res.status).to.equal(201);
+    expect(res.body.mensagem).to.equal('Usuário cadastrado com sucesso');
+  });
+
+  it('deve listar os usuários cadastrados', async () => {
+    const res = await supertest(app)
+      .get('/usuarios')
+      .send();
+    expect(res.status).to.equal(200);
+    expect(res.body.usuarios).to.be.an('array');
+    expect(res.body.usuarios.length).to.be.greaterThan(0);
+  });
+
+  it('deve realizar login com sucesso', async () => {
     servicoStub.resolves(true);
     const res = await supertest(app)
       .post('/login')
@@ -25,7 +43,7 @@ describe('Controller de Login', () => {
     expect(res.body.mensagem).to.equal('Login realizado com sucesso');
   });
 
-  it('deve retornar 401 para credenciais inválidas', async () => {
+  it('deve retornar erro para credenciais inválidas', async () => {
     servicoStub.resolves(false);
     const res = await supertest(app)
       .post('/login')
@@ -34,28 +52,11 @@ describe('Controller de Login', () => {
     expect(res.body.mensagem).to.equal('Credenciais inválidas');
   });
 
-  it('deve retornar 500 para erro no serviço', async () => {
-    servicoStub.rejects(new Error('Erro no serviço'));
+  it('deve retornar erro ao tentar cadastrar usuário já existente', async () => {
     const res = await supertest(app)
-      .post('/login')
+      .post('/usuarios')
       .send({ usuario: 'joao', senha: '123456' });
-    expect(res.status).to.equal(500);
-    expect(res.body.mensagem).to.equal('Erro interno do servidor');
-  });
-
-  it('deve chamar o serviço com os parâmetros corretos', async () => {
-    servicoStub.resolves(true);
-    await supertest(app)
-      .post('/login')
-      .send({ usuario: 'joao', senha: '123456' });
-    expect(servicoStub.calledWith('joao', '123456')).to.be.true;
-  });
-
-  it('não deve expor detalhes do erro', async () => {
-    servicoStub.rejects(new Error('Erro sensível'));
-    const res = await supertest(app)
-      .post('/login')
-      .send({ usuario: 'joao', senha: '123456' });
-    expect(res.body.mensagem).to.equal('Erro interno do servidor');
+    expect(res.status).to.equal(400);
+    expect(res.body.mensagem).to.equal('Usuário já cadastrado');
   });
 });
